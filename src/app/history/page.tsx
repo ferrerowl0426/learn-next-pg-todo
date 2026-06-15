@@ -194,18 +194,18 @@ export default function HistoryPage() {
     const isLoading = actionLoadingId === todo.id;
 
     return (
-      <div className="flex flex-wrap gap-2">
+      <div className="flex w-full flex-col gap-3 sm:w-52 sm:shrink-0">
         <button
           onClick={() => restoreRecord(todo.id)}
           disabled={isLoading}
-          className="rounded-xl bg-cyan-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-cyan-700 disabled:cursor-not-allowed disabled:opacity-60"
+          className="min-h-12 w-full rounded-xl bg-cyan-600 px-4 py-2 text-center text-sm font-semibold text-white transition hover:bg-cyan-700 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isLoading ? "处理中..." : "重新加入待办"}
         </button>
         <button
           onClick={() => deleteRecord(todo.id)}
           disabled={isLoading}
-          className="rounded-xl border border-red-200 px-3 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
+          className="min-h-12 w-full rounded-xl border border-red-200 px-4 py-2 text-center text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isLoading ? "处理中..." : "删除此记录"}
         </button>
@@ -321,7 +321,7 @@ export default function HistoryPage() {
                       className="rounded-2xl border border-amber-200 bg-amber-50 p-4"
                     >
                       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                        <div>
+                        <div className="min-w-0 flex-1">
                           <p className="font-semibold text-amber-950">{todo.text}</p>
                           <p className="mt-2 text-sm text-amber-700">
                             删除时间：{new Date(todo.deletedAt).toLocaleString()}
@@ -347,7 +347,7 @@ export default function HistoryPage() {
                       className="rounded-2xl border border-slate-200 bg-slate-50 p-4"
                     >
                       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                        <div>
+                        <div className="min-w-0 flex-1">
                           <p className="font-semibold text-slate-900">{todo.text}</p>
                           <p className="mt-1 text-sm text-slate-500">
                             删除时间：{new Date(todo.deletedAt).toLocaleString()}
