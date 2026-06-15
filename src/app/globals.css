@@ -1,0 +1,28 @@
+@import "tailwindcss";
+
+/*
+  globals.css 是全局样式文件。
+  这里写的样式会影响整个项目的所有页面。
+*/
+
+:root {
+  /* 页面背景色 */
+  --background: #f4f7fb;
+  /* 页面默认文字颜色 */
+  --foreground: #172033;
+}
+
+@theme inline {
+  /* 把上面的 CSS 变量交给 Tailwind 使用 */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  /* 这里对应 layout.tsx 里定义的字体变量 */
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: Arial, Helvetica, sans-serif;
+}
