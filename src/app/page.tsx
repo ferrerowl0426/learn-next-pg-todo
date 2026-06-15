@@ -124,20 +124,37 @@ export default function Home() {
       <section className="mx-auto max-w-5xl">
         <div className="mb-8 rounded-3xl bg-slate-950 px-8 py-10 text-white shadow-xl">
           <p className="mb-3 text-sm font-semibold uppercase tracking-[0.3em] text-cyan-300">
-            Next.js + Node.js 全栈入门
+            Next.js + PostgreSQL 全栈作业展示
           </p>
           <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
-            简单 To Do List Web 项目
+            数据库版 To Do List
           </h1>
-          <p className="mt-4 max-w-2xl text-slate-300">
-            这个页面演示了完整链路：浏览器交互 → fetch 请求 → Next.js API 路由 → 服务端数据处理 → 返回 JSON → 前端刷新 UI。
+          <p className="mt-4 max-w-3xl text-slate-300">
+            这个项目已经接入 PostgreSQL 数据库，新增、勾选、删除任务都会保存下来；刷新页面或换一台电脑访问，数据仍然存在。
           </p>
-          <Link
-            href="/history"
-            className="mt-6 inline-flex rounded-2xl bg-white px-5 py-3 font-semibold text-slate-950 transition hover:bg-cyan-100"
-          >
-            历史任务
-          </Link>
+          <p className="mt-3 max-w-3xl rounded-2xl border border-amber-300/40 bg-amber-300/10 p-4 text-sm leading-6 text-amber-100">
+            目前还没有学习登录功能，所以所有访问这个页面的人都会操作同一份数据库数据，别人的新增、修改和删除也会被保存。
+          </p>
+          <div className="mt-6 rounded-3xl border-2 border-cyan-300 bg-cyan-300 p-1 shadow-2xl shadow-cyan-950/30">
+            <div className="flex flex-col gap-4 rounded-[1.3rem] bg-slate-950 p-5 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="text-lg font-bold text-cyan-200">这里还有第二个页面</p>
+                <p className="mt-1 text-sm text-slate-300">
+                  删除任务后，可以进入历史任务页面查看、恢复或彻底删除历史记录。
+                </p>
+              </div>
+              <Link
+                href="/history"
+                aria-label="点击跳转到历史任务页面"
+                className="group inline-flex w-fit items-center gap-3 rounded-2xl bg-white px-7 py-4 text-lg font-extrabold text-slate-950 shadow-lg transition hover:-translate-y-1 hover:bg-cyan-100 hover:shadow-xl focus:outline-none focus:ring-4 focus:ring-cyan-200"
+              >
+                <span>进入历史任务页面</span>
+                <span className="rounded-full bg-cyan-600 px-3 py-1 text-base text-white transition group-hover:translate-x-1">
+                  →
+                </span>
+              </Link>
+            </div>
+          </div>
         </div>
 
         <div className="grid gap-6 lg:grid-cols-[1.3fr_0.7fr]">
