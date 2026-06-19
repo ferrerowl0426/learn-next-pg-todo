@@ -32,18 +32,17 @@ type TodoHistory = {
   deletedTodos: DeletedTodo[];
 };
 
-// SearchField 表示搜索字段。
-// all：所有字段都查。
-// text：只查任务内容。
-// status：只查状态，例如“已完成”“未完成”。
-// deletedAt：只查删除时间。
-type SearchField = "all" | "text" | "status" | "deletedAt";
+// StatusFilter 表示删除前完成状态筛选。
+type StatusFilter = "all" | "completed" | "unfinished";
 
-const searchFieldOptions: { label: string; value: SearchField }[] = [
-  { label: "全部字段", value: "all" },
-  { label: "任务内容", value: "text" },
-  { label: "删除前状态", value: "status" },
-  { label: "删除时间", value: "deletedAt" },
+// DateFilter 表示删除日期范围筛选。
+type DateFilter = "all" | "today" | "last7days" | "last30days";
+
+const dateFilterOptions: { label: string; value: DateFilter }[] = [
+  { label: "全部时间", value: "all" },
+  { label: "今天", value: "today" },
+  { label: "最近 7 天", value: "last7days" },
+  { label: "最近 30 天", value: "last30days" },
 ];
 
 export default function HistoryPage() {
@@ -67,30 +66,44 @@ export default function HistoryPage() {
   // searchText 是搜索框里的文字。
   const [searchText, setSearchText] = useState("");
 
-  // searchField 是当前选择的搜索字段。
-  const [searchField, setSearchField] = useState<SearchField>("all");
+  // statusFilter 是删除前完成状态筛选。
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+
+  // dateFilter 是删除日期范围筛选。
+  const [dateFilter, setDateFilter] = useState<DateFilter>("all");
 
   // loadHistory 负责请求历史数据。
   // 它既可以加载全部历史，也可以带搜索条件加载部分历史。
-  async function loadHistory(query = searchText, field = searchField) {
+  async function loadHistory(
+    query = searchText,
+    status = statusFilter,
+    date = dateFilter,
+  ) {
     setLoading(true);
     setError("");
 
     try {
-      // URLSearchParams 可以帮我们拼接查询参数。
-      // 例如 query=学习&field=text 会变成 /api/history?query=学习&field=text。
+      // query 只用于任务内容模糊搜索；status 和 date 负责筛选。
       const params = new URLSearchParams();
 
       if (query.trim()) {
         params.set("query", query.trim());
       }
-      params.set("field", field);
+      params.set("status", status);
+      params.set("date", date);
 
       const url = `/api/history?${params.toString()}`;
 
       // 请求后端历史接口。
       // 后端接口会去 PostgreSQL 的 deleted_todos 表里查询数据。
       const response = await fetch(url);
+
+      if (response.status === 401) {
+        setError("请先登录，再查看历史任务。");
+        setHistory(null);
+        return;
+      }
+
       const data = await response.json();
 
       // 把历史数据保存到 React 状态里，页面会自动显示统计和列表。
@@ -108,7 +121,14 @@ export default function HistoryPage() {
       try {
         // 初始 loading 已经是 true，所以这里不需要再 setLoading(true)。
         // 这样也能避免 React lint 提醒“不要在 effect 里同步 setState”。
-        const response = await fetch("/api/history?field=all");
+        const response = await fetch("/api/history?status=all&date=all");
+
+        if (response.status === 401) {
+          setError("请先登录，再查看历史任务。");
+          setHistory(null);
+          return;
+        }
+
         const data = await response.json();
 
         setHistory(data);
@@ -127,15 +147,16 @@ export default function HistoryPage() {
   async function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setMessage("");
-    await loadHistory(searchText, searchField);
+    await loadHistory(searchText, statusFilter, dateFilter);
   }
 
   // clearSearch 负责清空搜索条件，并重新加载全部历史。
   async function clearSearch() {
     setSearchText("");
-    setSearchField("all");
+    setStatusFilter("all");
+    setDateFilter("all");
     setMessage("");
-    await loadHistory("", "all");
+    await loadHistory("", "all", "all");
   }
 
   // deleteRecord 负责删除一条历史记录。
@@ -236,40 +257,91 @@ export default function HistoryPage() {
           onSubmit={handleSearch}
           className="mb-6 rounded-3xl bg-white p-6 shadow-lg ring-1 ring-slate-200"
         >
-          <h2 className="text-xl font-bold text-slate-900">搜索历史任务</h2>
+          <h2 className="text-xl font-bold text-slate-900">筛选历史任务</h2>
           <p className="mt-2 text-sm leading-6 text-slate-600">
-            可以按任务内容、删除前状态、删除时间查找历史记录。例如输入“学习”、输入“未完成”，或者输入年份“2026”。
+            搜索框只对任务内容做模糊搜索；完成状态用单选框筛选，删除日期用下拉框筛选。
           </p>
-          <div className="mt-4 grid gap-3 md:grid-cols-[0.7fr_1fr_auto_auto]">
-            <select
-              value={searchField}
-              onChange={(event) => setSearchField(event.target.value as SearchField)}
-              className="min-h-12 rounded-2xl border border-slate-300 px-4 outline-none transition focus:border-cyan-500 focus:ring-4 focus:ring-cyan-100"
-            >
-              {searchFieldOptions.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-            <input
-              value={searchText}
-              onChange={(event) => setSearchText(event.target.value)}
-              placeholder="输入搜索关键词"
-              className="min-h-12 rounded-2xl border border-slate-300 px-4 outline-none transition focus:border-cyan-500 focus:ring-4 focus:ring-cyan-100"
-            />
+          <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_1fr]">
+            <label className="block">
+              <span className="text-sm font-semibold text-slate-700">任务内容搜索</span>
+              <input
+                value={searchText}
+                onChange={(event) => setSearchText(event.target.value)}
+                placeholder="例如输入：学习、部署、演示"
+                className="mt-2 min-h-12 w-full rounded-2xl border border-slate-300 px-4 outline-none transition focus:border-cyan-500 focus:ring-4 focus:ring-cyan-100"
+              />
+            </label>
+
+            <label className="block">
+              <span className="text-sm font-semibold text-slate-700">删除日期</span>
+              <select
+                value={dateFilter}
+                onChange={(event) => setDateFilter(event.target.value as DateFilter)}
+                className="mt-2 min-h-12 w-full rounded-2xl border border-slate-300 px-4 outline-none transition focus:border-cyan-500 focus:ring-4 focus:ring-cyan-100"
+              >
+                {dateFilterOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          <fieldset className="mt-4 rounded-2xl border border-slate-200 p-4">
+            <legend className="px-2 text-sm font-semibold text-slate-700">
+              删除前完成状态
+            </legend>
+            <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+              <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 px-4 py-3 text-sm font-medium text-slate-700 transition hover:bg-slate-50">
+                <input
+                  type="radio"
+                  name="statusFilter"
+                  value="all"
+                  checked={statusFilter === "all"}
+                  onChange={() => setStatusFilter("all")}
+                  className="h-4 w-4 accent-cyan-600"
+                />
+                全部状态
+              </label>
+              <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-emerald-200 px-4 py-3 text-sm font-medium text-emerald-700 transition hover:bg-emerald-50">
+                <input
+                  type="radio"
+                  name="statusFilter"
+                  value="completed"
+                  checked={statusFilter === "completed"}
+                  onChange={() => setStatusFilter("completed")}
+                  className="h-4 w-4 accent-emerald-600"
+                />
+                删除前已完成
+              </label>
+              <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-amber-200 px-4 py-3 text-sm font-medium text-amber-700 transition hover:bg-amber-50">
+                <input
+                  type="radio"
+                  name="statusFilter"
+                  value="unfinished"
+                  checked={statusFilter === "unfinished"}
+                  onChange={() => setStatusFilter("unfinished")}
+                  className="h-4 w-4 accent-amber-600"
+                />
+                未完成就删除
+              </label>
+            </div>
+          </fieldset>
+
+          <div className="mt-5 flex flex-col gap-3 sm:flex-row">
             <button
               type="submit"
               className="min-h-12 rounded-2xl bg-cyan-600 px-6 font-semibold text-white transition hover:bg-cyan-700"
             >
-              搜索
+              应用筛选
             </button>
             <button
               type="button"
               onClick={clearSearch}
               className="min-h-12 rounded-2xl border border-slate-300 px-6 font-semibold text-slate-700 transition hover:bg-slate-50"
             >
-              清空搜索
+              清空筛选
             </button>
           </div>
         </form>

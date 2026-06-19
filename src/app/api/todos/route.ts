@@ -1,50 +1,60 @@
 import { addTodo, getTodos } from "@/lib/todo-store";
+import { requireUser, unauthorizedResponse } from "@/lib/auth";
+
+const MAX_TODO_TEXT_LENGTH = 100;
 
 // 这个文件对应接口地址：/api/todos
-//
-// 浏览器访问 /api/todos 时，不是打开一个页面，
-// 而是让 Next.js 在 Node.js 服务端执行这里的函数。
-//
-// 这个文件主要负责两件事：
-// 1. GET：查询任务列表。
-// 2. POST：新增一条任务。
+// 现在它必须先确认用户已登录，再操作这个用户自己的任务。
 
-// GET /api/todos
-// GET 通常表示“读取数据”。
-// 首页第一次打开时，会 fetch("/api/todos")，然后执行这个函数。
 export async function GET() {
-  // getTodos 会去 PostgreSQL 查询 todos 表。
-  const todos = await getTodos();
+  const user = await requireUser();
 
-  // Response.json 会把 JavaScript 对象变成 JSON 返回给浏览器。
-  // 浏览器收到的数据类似：{ todos: [...] }
+  if (!user) {
+    return unauthorizedResponse();
+  }
+
+  const todos = await getTodos(user.id);
+
   return Response.json({ todos });
 }
 
-// POST /api/todos
-// POST 通常表示“新增数据”。
-// 首页点击“添加任务”时，会把输入框文字发到这个接口。
 export async function POST(request: Request) {
-  // request 是浏览器发来的请求。
-  // request.json() 可以读取请求 body 里的 JSON 数据。
-  const body = await request.json();
+  const user = await requireUser();
 
-  // body.text 是前端传来的任务内容。
-  // String(...) 是为了保证它一定被当成字符串处理。
-  // trim() 会去掉前后空格。
-  const text = String(body.text ?? "").trim();
+  if (!user) {
+    return unauthorizedResponse();
+  }
+
+  let body: unknown;
+
+  try {
+    body = await request.json();
+  } catch {
+    return Response.json({ message: "请求内容必须是 JSON" }, { status: 400 });
+  }
+
+  const textValue = body && typeof body === "object" && "text" in body ? body.text : null;
+
+  if (typeof textValue !== "string") {
+    return Response.json({ message: "待办内容必须是文字" }, { status: 400 });
+  }
+
+  const text = textValue.trim();
 
   if (!text) {
-    // 如果任务内容为空，就返回 400。
-    // 400 表示“客户端传来的数据有问题”。
     return Response.json({ message: "待办内容不能为空" }, { status: 400 });
   }
 
-  // 把新任务写入 PostgreSQL。
-  await addTodo(text);
+  if (text.length > MAX_TODO_TEXT_LENGTH) {
+    return Response.json(
+      { message: `待办内容不能超过 ${MAX_TODO_TEXT_LENGTH} 个字` },
+      { status: 400 },
+    );
+  }
 
-  // 新增后再查一次最新列表，返回给前端刷新页面。
-  const todos = await getTodos();
+  await addTodo(user.id, text);
+
+  const todos = await getTodos(user.id);
 
   return Response.json({ todos }, { status: 201 });
 }
