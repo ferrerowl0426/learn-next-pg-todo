@@ -33,12 +33,14 @@ export async function POST(request: Request) {
   }
 
   const cookieStore = await cookies();
+  const isHttps = request.headers.get("x-forwarded-proto") === "https" || new URL(request.url).protocol === "https:";
+
   cookieStore.set(SESSION_COOKIE_NAME, result.token, {
     httpOnly: true,
     sameSite: "lax",
     path: "/",
     maxAge: result.maxAge,
-    secure: process.env.NODE_ENV === "production",
+    secure: isHttps,
   });
 
   return Response.json({ user: result.user });
